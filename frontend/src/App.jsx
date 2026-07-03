@@ -16,19 +16,19 @@ import ModuleCard from './components/ModuleCard';
 
 export default function App() {
   // ---- State ----
-  const [sites, setSites]               = useState([]);
+  const [sites, setSites] = useState([]);
   const [selectedSite, setSelectedSite] = useState('');
 
-  const [modules, setModules]               = useState([]);
+  const [modules, setModules] = useState([]);
   const [selectedModule, setSelectedModule] = useState('');
 
   const [moduleDetail, setModuleDetail] = useState(null);
 
-  const [loadingSites,   setLoadingSites]   = useState(true);
+  const [loadingSites, setLoadingSites] = useState(true);
   const [loadingModules, setLoadingModules] = useState(false);
-  const [loadingDetail,  setLoadingDetail]  = useState(false);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
-  const [siteError,   setSiteError]   = useState('');
+  const [siteError, setSiteError] = useState('');
   const [moduleError, setModuleError] = useState('');
   const [detailError, setDetailError] = useState('');
 
@@ -82,11 +82,11 @@ export default function App() {
     <div className="app-shell">
       {/* ---- Header ---- */}
       <header className="app-header">
-        <div className="header-icon" aria-hidden="true">⚡</div>
+        <div className="header-icon" aria-hidden="true"></div>
         <div>
           <div className="header-title">Module Discovery Dashboard</div>
         </div>
-        <span className="header-subtitle">MQTT · FastAPI · React</span>
+        {/* <span className="header-subtitle">MQTT · FastAPI · React</span> */}
         <div
           className={`status-badge ${sites.length > 0 ? 'online' : 'offline'}`}
           aria-label="Backend connection status"
@@ -113,7 +113,7 @@ export default function App() {
           {/* Site dropdown */}
           <div className="select-group">
             <label htmlFor="site-select" className="select-label">
-              <span className="icon">🏭</span> Select Site
+              <span className="icon"></span> Select Site
             </label>
             <select
               id="site-select"
@@ -135,7 +135,7 @@ export default function App() {
           {/* Module dropdown */}
           <div className="select-group">
             <label htmlFor="module-select" className="select-label">
-              <span className="icon">📡</span> Select Module
+              <span className="icon"></span> Select Module
               {modules.length > 0 && (
                 <span className="module-count">{modules.length} active</span>
               )}
@@ -152,10 +152,10 @@ export default function App() {
                 {!selectedSite
                   ? '— Pick a site first —'
                   : loadingModules
-                  ? 'Loading modules…'
-                  : modules.length === 0
-                  ? 'No active modules'
-                  : '— Choose a module —'}
+                    ? 'Loading modules…'
+                    : modules.length === 0
+                      ? 'No active modules'
+                      : '— Choose a module —'}
               </option>
               {modules.map(m => (
                 <option key={m.moduleId} value={m.moduleId}>
@@ -190,31 +190,31 @@ export default function App() {
         {/* ---- Empty / instruction state ---- */}
         {!loadingDetail && !moduleDetail && !detailError && (
           <div className="empty-state" aria-live="polite">
-            <div className="empty-icon">
+            {/* <div className="empty-icon">
               {!selectedSite ? '🏭' : !selectedModule ? '📡' : '🔍'}
-            </div>
+            </div> */}
             <div className="empty-title">
               {!selectedSite
                 ? 'Select a site to begin'
                 : !selectedModule
-                ? 'Now choose an active module'
-                : 'No details found'}
+                  ? 'Now choose an active module'
+                  : 'No details found'}
             </div>
             <div className="empty-desc">
               {!selectedSite
                 ? 'Choose a site from the dropdown. Active sites are those with modules currently sending MQTT heartbeats.'
                 : !selectedModule
-                ? 'Pick a module from the list. Only modules that have sent heartbeats in this session are shown.'
-                : 'This module could not be found in the master registry.'}
+                  ? 'Pick a module from the list. Only modules that have sent heartbeats in this session are shown.'
+                  : 'This module could not be found in the master registry.'}
             </div>
           </div>
         )}
       </main>
 
-      {/* ---- Footer ---- */}
+      {/* ---- Footer ----
       <footer className="app-footer">
         MQTT Module Discovery System · Python + FastAPI + paho-mqtt · React + Vite
-      </footer>
+      </footer> */}
     </div>
   );
 }
