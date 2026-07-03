@@ -1,0 +1,12 @@
+# Python dependencies for the MQTT Module Discovery backend
+#
+# Install with:  pip install -r requirements.txt
+#
+# Core web framework
+fastapi==0.111.0
+
+# ASGI server
+uvicorn[standard]==0.30.1
+
+# MQTT client (Python equivalent of Eclipse Paho Java)
+paho-mqtt==1.6.1
