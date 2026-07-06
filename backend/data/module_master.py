@@ -11,9 +11,6 @@ This is the single source of truth for module details — no database
 needed for this demo.
 """
 
-# ---------------------------------------------------------------------------
-# Type alias for clarity
-# ---------------------------------------------------------------------------
 ModuleMasterEntry = dict  # { field: value }
 
 # ---------------------------------------------------------------------------

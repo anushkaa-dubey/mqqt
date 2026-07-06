@@ -45,6 +45,18 @@ class ModuleRegistry:
     # Queries
     # ------------------------------------------------------------------
 
+    def remove_module(self, module_id: str) -> bool:
+        """
+        Remove a module from the registry (e.g., for testing or manual eviction).
+        Returns True if the module existed and was removed, False if it wasn't present.
+        """
+        with self._lock:
+            if module_id in self._active_modules:
+                del self._active_modules[module_id]
+                print(f"[Registry] Module Evicted       : {module_id}")
+                return True
+            return False
+
     def get_active_modules(self) -> List[Module]:
         """Return a snapshot of all active modules."""
         with self._lock:

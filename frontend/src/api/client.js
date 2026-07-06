@@ -7,8 +7,6 @@
  */
 
 const BASE_URL = import.meta.env.VITE_API_URL ?? '';
-// When running through the Vite dev-proxy, BASE_URL is '' and
-// the proxy config in vite.config.js forwards the requests to :8000.
 
 /**
  * fetchSites()

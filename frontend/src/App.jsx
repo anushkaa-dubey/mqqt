@@ -159,24 +159,21 @@ export default function App() {
               </option>
               {modules.map(m => (
                 <option key={m.moduleId} value={m.moduleId}>
-                  {m.moduleId}
+                  {m.name ? `${m.name} (${m.moduleId})` : m.moduleId}
                 </option>
               ))}
             </select>
           </div>
         </div>
 
-        {/* ---- Module error ---- */}
         {moduleError && (
           <div className="error-box" role="alert">⚠ {moduleError}</div>
         )}
 
-        {/* ---- Detail error ---- */}
         {detailError && (
           <div className="error-box" role="alert">⚠ {detailError}</div>
         )}
 
-        {/* ---- Module Detail Section ---- */}
         {loadingDetail && (
           <div className="spinner-wrap" aria-label="Loading module details">
             <div className="spinner" />
@@ -187,7 +184,6 @@ export default function App() {
           <ModuleCard module={moduleDetail} />
         )}
 
-        {/* ---- Empty / instruction state ---- */}
         {!loadingDetail && !moduleDetail && !detailError && (
           <div className="empty-state" aria-live="polite">
             {/* <div className="empty-icon">

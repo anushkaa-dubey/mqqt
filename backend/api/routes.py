@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from registry.module_registry import ModuleRegistry
-from data.module_master import get_module_details
+from data.module_master import get_module_details, MODULE_MASTER
 
 router = APIRouter()
 
@@ -61,9 +61,15 @@ def get_modules(site: int = Query(..., description="Site ID to filter modules by
         # Site exists in master but has no active heartbeats yet
         return JSONResponse(content={"siteId": site, "modules": []})
 
+    def _enrich(m) -> dict:
+        base = m.to_dict()
+        master_entry = MODULE_MASTER.get(m.module_id, {})
+        base["name"] = master_entry.get("name", m.module_id)  # fallback to ID
+        return base
+
     return JSONResponse(content={
         "siteId": site,
-        "modules": [m.to_dict() for m in modules],
+        "modules": [_enrich(m) for m in modules],
     })
 
 
@@ -95,3 +101,24 @@ def get_module(module_id: str) -> JSONResponse:
 
     merged = {**master, **live_data}  # Live data wins for overlapping keys
     return JSONResponse(content=merged)
+
+
+# ---------------------------------------------------------------------------
+# DELETE /debug/module/{moduleId}   ← TEST / DEBUG ONLY
+# ---------------------------------------------------------------------------
+
+@router.delete("/debug/module/{module_id}", summary="[Debug] Evict a module from the registry")
+def debug_evict_module(module_id: str) -> JSONResponse:
+    """
+    Forcefully removes a module from the in-memory registry.
+    Useful for testing heartbeat stop behaviour without waiting for TTL.
+
+    The internal publisher will re-add the module on its next heartbeat cycle.
+    """
+    removed = _registry.remove_module(module_id)
+    if not removed:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Module '{module_id}' not found in live registry.",
+        )
+    return JSONResponse(content={"evicted": module_id, "status": "removed"})
