@@ -53,6 +53,8 @@ class MqttListener:
         """
         Mirrors the lambda passed to client.subscribe() in MqttListener.java.
         Parses JSON -> Payload, extracts siteId from topic, updates registry.
+        New telemetry fields (temperature, humidity, battery, signalStrength,
+        timestamp) are optional — payloads without them still work fine.
         """
         topic = message.topic
         raw = message.payload.decode("utf-8")
@@ -70,10 +72,25 @@ class MqttListener:
             # Mirrors: int siteId = Integer.parseInt(topic.split("/")[1]);
             site_id: int = int(topic.split("/")[1])
 
-            # Update registry — mirrors registry.updateModule(payload.getModuleId(), siteId)
-            self._registry.update_module(module_id, site_id)
+            # ── Extract new optional telemetry fields ──────────────────────
+            temperature:      float | None = payload.get("temperature")
+            humidity:         float | None = payload.get("humidity")
+            battery:          float | None = payload.get("battery")
+            signal_strength:  int   | None = payload.get("signalStrength")
+            device_timestamp: str   | None = payload.get("timestamp")
 
-            # Print current registry state — mirrors registry.printModules()
+            # Update registry
+            self._registry.update_module(
+                module_id,
+                site_id,
+                temperature=temperature,
+                humidity=humidity,
+                battery=battery,
+                signal_strength=signal_strength,
+                device_timestamp=device_timestamp,
+            )
+
+            # Print current registry state
             self._registry.print_modules()
 
         except (KeyError, ValueError, json.JSONDecodeError) as exc:

@@ -74,11 +74,11 @@ docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto
 ```powershell
 cd "d:\FacTech\demo project\backend"
 
-# Create a virtual environment (first time only)
+# Create a virtual environment 
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 
-# Install dependencies (first time only)
+# Install dependencies 
 pip install -r requirements.txt
 
 # Run the FastAPI server
@@ -108,7 +108,7 @@ The backend will:
 ```powershell
 cd "d:\FacTech\demo project\frontend"
 
-# Install dependencies (first time only)
+# Install dependencies 
 npm install
 
 # Start the dev server

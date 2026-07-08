@@ -27,6 +27,11 @@ const KEY_LABELS = {
   warrantyExpiry:  'Warranty Expiry',
   siteId:          'Site ID',
   lastSeen:        'Last Seen',
+  temperature:     'Temperature (°C)',
+  humidity:        'Humidity (%)',
+  battery:         'Battery (%)',
+  signalStrength:  'Signal Strength (dBm)',
+  deviceTimestamp: 'Device Timestamp',
 };
 
 // Keys to skip (already shown in the card header)

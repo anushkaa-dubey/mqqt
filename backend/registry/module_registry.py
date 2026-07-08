@@ -28,17 +28,41 @@ class ModuleRegistry:
     # Mutators
     # ------------------------------------------------------------------
 
-    def update_module(self, module_id: str, site_id: int) -> None:
+    def update_module(
+        self,
+        module_id: str,
+        site_id: int,
+        temperature: float | None = None,
+        humidity: float | None = None,
+        battery: float | None = None,
+        signal_strength: int | None = None,
+        device_timestamp: str | None = None,
+    ) -> None:
         """
         Insert a new module or refresh the lastSeen timestamp on an
         existing one.  Mirrors the compute() lambda in ModuleRegistry.java.
+        New telemetry fields are stored if provided.
         """
         with self._lock:
             if module_id not in self._active_modules:
                 print(f"[Registry] New Module Connected : {module_id}")
-                self._active_modules[module_id] = Module(module_id, site_id)
+                self._active_modules[module_id] = Module(
+                    module_id,
+                    site_id,
+                    temperature=temperature,
+                    humidity=humidity,
+                    battery=battery,
+                    signal_strength=signal_strength,
+                    device_timestamp=device_timestamp,
+                )
             else:
-                self._active_modules[module_id].update_last_seen()
+                self._active_modules[module_id].update_last_seen(
+                    temperature=temperature,
+                    humidity=humidity,
+                    battery=battery,
+                    signal_strength=signal_strength,
+                    device_timestamp=device_timestamp,
+                )
                 print(f"[Registry] Heartbeat Received   : {module_id}")
 
     # ------------------------------------------------------------------

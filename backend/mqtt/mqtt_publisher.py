@@ -16,6 +16,8 @@ import json
 import time
 import uuid
 import threading
+import random
+from datetime import datetime
 
 import paho.mqtt.client as mqtt
 
@@ -41,10 +43,6 @@ CYCLE_DELAY_SEC = 5.0
 
 
 class MqttPublisher:
-    """
-    Wraps a paho MQTT client and continuously publishes dummy heartbeats.
-    Run start() to kick off the background thread.
-    """
 
     def __init__(self) -> None:
         self._client = mqtt.Client(client_id=f"publisher-{uuid.uuid4().hex[:8]}")
@@ -67,7 +65,15 @@ class MqttPublisher:
 
     def _publish(self, topic: str, module_id: str) -> None:
         """Publish a single JSON heartbeat. Mirrors the private publish() in Java."""
-        payload = json.dumps({"moduleId": module_id})
+        # payload = json.dumps({"moduleId": module_id})
+        payload = json.dumps({
+            "moduleId":      module_id,
+            "temperature":   round(random.uniform(24, 35), 1),
+            "humidity":      random.randint(40, 80),
+            "battery":       random.randint(70, 100),
+            "signalStrength": random.randint(-80, -50),
+            "timestamp":     datetime.utcnow().isoformat(),
+        })
         self._client.publish(topic, payload, qos=1)
         print(f"[Publisher] Published -> Topic: {topic}  Payload: {payload}")
 

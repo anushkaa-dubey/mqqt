@@ -24,11 +24,6 @@ from mqtt.mqtt_listener import MqttListener
 from mqtt.mqtt_publisher import MqttPublisher
 from api.routes import router, set_registry
 
-
-# ---------------------------------------------------------------------------
-# Lifespan — startup / shutdown hooks (replaces @app.on_event in modern FastAPI)
-# ---------------------------------------------------------------------------
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
@@ -75,7 +70,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Allow React dev server (port 5173) to call the API without CORS errors
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://localhost:3000"],

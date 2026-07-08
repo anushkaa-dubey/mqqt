@@ -98,8 +98,17 @@ if not connected["flag"]:
 
 ok("Test client connected to broker.")
 
+import random
+
 for topic, module_id in PUBLISH_SCHEDULE:
-    payload = json.dumps({"moduleId": module_id})
+    payload = json.dumps({
+        "moduleId":      module_id,
+        "temperature":   round(random.uniform(18.0, 35.0), 1),
+        "humidity":      round(random.uniform(30.0, 80.0), 1),
+        "battery":       round(random.uniform(20.0, 100.0), 1),
+        "signalStrength": random.randint(-90, -40),
+        "timestamp":     time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+    })
     result  = pub_client.publish(topic, payload, qos=1)
     result.wait_for_publish(timeout=3)
     ok(f"Published  topic={topic:<10}  payload={payload}")
