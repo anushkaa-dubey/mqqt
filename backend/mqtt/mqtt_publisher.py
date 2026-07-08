@@ -34,14 +34,9 @@ PUBLISH_SCHEDULE = [
     ("sites/3", "MOD201"),
     ("sites/3", "MOD202"),
 ]
-
-# Delay between individual publishes within one cycle (mirrors Thread.sleep(1000))
-INTER_PUBLISH_DELAY_SEC = 1.0
-
-# Delay between full publish cycles (mirrors Thread.sleep(5000) in Main.java)
-CYCLE_DELAY_SEC = 5.0
-
-
+INTER_PUBLISH_DELAY_SEC = 5
+CYCLE_DELAY_SEC = 120
+HEARTBEAT_TIMEOUT_SEC = 180
 class MqttPublisher:
 
     def __init__(self) -> None:
@@ -64,7 +59,6 @@ class MqttPublisher:
     # ------------------------------------------------------------------
 
     def _publish(self, topic: str, module_id: str) -> None:
-        """Publish a single JSON heartbeat. Mirrors the private publish() in Java."""
         # payload = json.dumps({"moduleId": module_id})
         payload = json.dumps({
             "moduleId":      module_id,

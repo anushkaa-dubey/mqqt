@@ -18,7 +18,6 @@ class Module:
     site_id: int
     last_seen: float = field(default_factory=time.time)  # Unix timestamp (seconds)
 
-    # ── New telemetry fields from MQTT payload ────────────────────────────
     temperature: Optional[float] = None     # °C
     humidity: Optional[float] = None        # %RH
     battery: Optional[float] = None         # % (0-100)

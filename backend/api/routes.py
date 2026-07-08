@@ -2,11 +2,10 @@
 api/routes.py
 --------------
 FastAPI route definitions.
-
 Endpoints:
-  GET /sites              -> list of all site IDs that have active modules
-  GET /modules?site={id}  -> active modules for a given site
-  GET /module/{moduleId}  -> full module details (registry + master)
+  GET /sites              -> list of all site IDs dynamically discovered via MQTT
+  GET /modules?site={id}  -> active modules for a given site (fully dynamic)
+  GET /module/{moduleId}  -> full module details (registry + optional master data)
 """
 
 from fastapi import APIRouter, HTTPException, Query
@@ -38,10 +37,29 @@ def set_registry(registry: ModuleRegistry) -> None:
 def get_sites() -> JSONResponse:
     """
     Returns a list of all site IDs that currently have at least one
-    active module in the registry.
+    active module in the registry.  The list is 100 % derived from
+    live MQTT heartbeats 
+    New MQTT topics (e.g. "sites/4") will appear here automatically
+    the moment the first heartbeat arrives.
     """
-    site_ids = _registry.get_all_site_ids()
-    return JSONResponse(content={"sites": site_ids})
+    all_modules = _registry.get_active_modules()
+
+    # Build per-site metadata from the live registry
+    site_map: dict = {}
+    for m in all_modules:
+        sid = m.site_id
+        if sid not in site_map:
+            site_map[sid] = {"siteId": sid, "activeModules": 0}
+        site_map[sid]["activeModules"] += 1
+
+    # Sorted list of site objects
+    sites_detail = sorted(site_map.values(), key=lambda s: s["siteId"])
+    site_ids     = [s["siteId"] for s in sites_detail]
+
+    return JSONResponse(content={
+        "sites":      site_ids,       # kept for backward-compatibility
+        "siteDetails": sites_detail,  # richer info for the UI
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -81,25 +99,37 @@ def get_modules(site: int = Query(..., description="Site ID to filter modules by
 def get_module(module_id: str) -> JSONResponse:
     """
     Returns complete module details by merging:
-      1. Live registry data  (lastSeen, siteId)
-      2. Static master data  (serial number, firmware, manufacturer, …)
+      1. Live registry data  (lastSeen, siteId, telemetry)  — always queried first
+      2. Static master data  (serial number, firmware, …)   — optional enrichment
 
-    Raises 404 if the module is not in the master dictionary (i.e. unknown
-    device) or if it has never sent a heartbeat.
+    If the module is not in MODULE_MASTER (i.e. dynamically discovered via MQTT),
+    we still return the live telemetry data instead of a 404.  This enables
+    fully dynamic modules to be viewed without any code changes.
+
+    Raises 404 only if the module has never sent a heartbeat at all.
     """
-    # Check master dictionary first
-    master = get_module_details(module_id)
-    if master is None:
+    # Live data is the authoritative source — must exist
+    live = _registry.get_module(module_id)
+    if live is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Module '{module_id}' not found in master registry.",
+            detail=f"Module '{module_id}' has no active heartbeat in the registry.",
         )
 
-    # Merge with live registry data (may be None if not yet seen via MQTT)
-    live = _registry.get_module(module_id)
-    live_data = live.to_dict() if live else {"lastSeen": None, "siteId": None}
+    live_data = live.to_dict()
 
-    merged = {**master, **live_data}  # Live data wins for overlapping keys
+    # Enrich with static master data if available (optional)
+    master = get_module_details(module_id)
+    if master:
+        merged = {**master, **live_data}  # Live data wins for overlapping keys
+    else:
+        # Dynamically discovered module — no master entry, return live-only data
+        merged = {
+            **live_data,
+            "name": module_id,   # Fallback display name
+            "_discovered": True, # Flag to indicate no master record exists
+        }
+
     return JSONResponse(content=merged)
 
 

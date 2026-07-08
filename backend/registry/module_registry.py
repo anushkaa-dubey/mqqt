@@ -1,28 +1,32 @@
 """
 registry/module_registry.py
-----------------------------
-Python equivalent of ModuleRegistry.java.
-Thread-safe in-memory store of active modules.
-Uses threading.Lock as a replacement for Java's ConcurrentHashMap.
+
+Timeout-based eviction
+-----------------------
+Call start_cleanup(timeout_sec, check_interval_sec) once at startup to
+launch a background daemon thread that periodically scans _active_modules
+and evicts any entry whose lastSeen is older than timeout_sec seconds.
+
+Call stop_cleanup() during shutdown to signal the thread to exit cleanly.
 """
 
+import time
 import threading
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from models.module import Module
 
 
 class ModuleRegistry:
-    """
-    Singleton-style registry that stores all modules that have sent
-    a heartbeat via MQTT.  Thread-safe via an RLock so that FastAPI
-    request handlers and the MQTT callback can both access it safely.
-    """
 
     def __init__(self) -> None:
         # { moduleId -> Module } — mirrors ConcurrentHashMap<String, Module>
         self._active_modules: Dict[str, Module] = {}
         self._lock = threading.RLock()
+
+        # Cleanup thread state
+        self._stop_cleanup = threading.Event()
+        self._cleanup_thread: Optional[threading.Thread] = None
 
     # ------------------------------------------------------------------
     # Mutators
@@ -38,11 +42,6 @@ class ModuleRegistry:
         signal_strength: int | None = None,
         device_timestamp: str | None = None,
     ) -> None:
-        """
-        Insert a new module or refresh the lastSeen timestamp on an
-        existing one.  Mirrors the compute() lambda in ModuleRegistry.java.
-        New telemetry fields are stored if provided.
-        """
         with self._lock:
             if module_id not in self._active_modules:
                 print(f"[Registry] New Module Connected : {module_id}")
@@ -70,10 +69,7 @@ class ModuleRegistry:
     # ------------------------------------------------------------------
 
     def remove_module(self, module_id: str) -> bool:
-        """
-        Remove a module from the registry (e.g., for testing or manual eviction).
-        Returns True if the module existed and was removed, False if it wasn't present.
-        """
+       
         with self._lock:
             if module_id in self._active_modules:
                 del self._active_modules[module_id]
@@ -100,6 +96,58 @@ class ModuleRegistry:
         """Return a sorted, deduplicated list of all siteIds seen so far."""
         with self._lock:
             return sorted({m.site_id for m in self._active_modules.values()})
+
+    # ------------------------------------------------------------------
+    # Timeout-based auto-eviction
+    # ------------------------------------------------------------------
+
+    def start_cleanup(self, timeout_sec: float = 45.0, check_interval_sec: float = 10.0) -> None:
+        if self._cleanup_thread and self._cleanup_thread.is_alive():
+            print("[Registry] Cleanup thread is already running — skipping start.")
+            return
+
+        self._stop_cleanup.clear()
+
+        def _cleanup_loop() -> None:
+            print(
+                f"[Registry] Cleanup thread started  "
+                f"(timeout={timeout_sec}s, check every {check_interval_sec}s)"
+            )
+            while not self._stop_cleanup.wait(timeout=check_interval_sec):
+                self._evict_stale(timeout_sec)
+            print("[Registry] Cleanup thread stopped.")
+
+        self._cleanup_thread = threading.Thread(
+            target=_cleanup_loop,
+            daemon=True,
+            name="registry-cleanup",
+        )
+        self._cleanup_thread.start()
+
+    def stop_cleanup(self) -> None:
+        self._stop_cleanup.set()
+        if self._cleanup_thread and self._cleanup_thread.is_alive():
+            self._cleanup_thread.join(timeout=5)
+
+    def _evict_stale(self, timeout_sec: float) -> None:
+        now = time.time()
+        stale: List[str] = []
+
+        with self._lock:
+            for module_id, module in self._active_modules.items():
+                age = now - module.last_seen
+                if age > timeout_sec:
+                    stale.append(module_id)
+
+            for module_id in stale:
+                del self._active_modules[module_id]
+                print(
+                    f"[Registry] Module Timed Out     : {module_id}  "
+                    f"(no heartbeat for >{timeout_sec:.0f}s)"
+                )
+
+        if stale:
+            print(f"[Registry] Evicted {len(stale)} stale module(s): {stale}")
 
     # ------------------------------------------------------------------
     # Debug helper

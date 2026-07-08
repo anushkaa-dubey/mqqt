@@ -21,35 +21,41 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from registry.module_registry import ModuleRegistry
 from mqtt.mqtt_listener import MqttListener
-from mqtt.mqtt_publisher import MqttPublisher
+from mqtt.mqtt_publisher import MqttPublisher, HEARTBEAT_TIMEOUT_SEC
 from api.routes import router, set_registry
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """
-    Startup: initialise the registry, MQTT listener, and MQTT publisher.
-    Shutdown: stop MQTT clients gracefully.
-    """
     # 1. Shared in-memory registry
     registry = ModuleRegistry()
 
     # 2. Inject registry into the route module
     set_registry(registry)
 
-    # 3. Start MQTT listener (subscribes to sites/#)
+    # 3. Start timeout-based cleanup thread
+    #    Modules that miss heartbeats for HEARTBEAT_TIMEOUT_SEC are auto-evicted.
+    #    check_interval_sec is set to ~1/4 of the timeout for responsive eviction.
+    registry.start_cleanup(
+        timeout_sec=HEARTBEAT_TIMEOUT_SEC,
+        check_interval_sec=max(5.0, HEARTBEAT_TIMEOUT_SEC / 4),
+    )
+
+    # 4. Start MQTT listener (subscribes to sites/#)
     listener = MqttListener(registry)
     listener.start()
 
-    # 4. Start dummy publisher
+    # 5. Start dummy publisher 
     publisher = MqttPublisher()
     publisher.start()
 
-    print("[Main] MQTT listener and publisher are running.")
+    print(f"[Main] Registry cleanup active  (timeout={HEARTBEAT_TIMEOUT_SEC}s).")
+    print("[Main] MQTT listener is running.")
     print("[Main] FastAPI is ready.")
 
     yield  # Application runs here
 
     # Shutdown
+    registry.stop_cleanup()
     listener.stop()
     publisher.stop()
     print("[Main] Shutdown complete.")
