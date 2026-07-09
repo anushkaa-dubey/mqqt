@@ -35,8 +35,8 @@ PUBLISH_SCHEDULE = [
     ("sites/3", "MOD202"),
 ]
 INTER_PUBLISH_DELAY_SEC = 5
-CYCLE_DELAY_SEC = 120
-HEARTBEAT_TIMEOUT_SEC = 180
+CYCLE_DELAY_SEC = 180
+HEARTBEAT_TIMEOUT_SEC = 240
 class MqttPublisher:
 
     def __init__(self) -> None:
@@ -72,10 +72,6 @@ class MqttPublisher:
         print(f"[Publisher] Published -> Topic: {topic}  Payload: {payload}")
 
     def publish_dummy_data(self) -> None:
-        """
-        Publish one full cycle of dummy data.
-        Mirrors publishDummyData() in MqttPublisher.java.
-        """
         for topic, module_id in PUBLISH_SCHEDULE:
             if self._stop_event.is_set():
                 break
@@ -87,11 +83,7 @@ class MqttPublisher:
     # ------------------------------------------------------------------
 
     def start(self) -> None:
-        """
-        Connect to the broker and start the continuous publish loop
-        in a daemon thread so it doesn't block FastAPI startup.
-        Mirrors the while(true) loop in Main.java.
-        """
+
         self._client.connect(BROKER_HOST, BROKER_PORT, keepalive=60)
         self._client.loop_start()  # Non-blocking network loop
 

@@ -9,9 +9,8 @@ updates the ModuleRegistry — exactly mirroring the Java callback lambda.
 
 import json
 import uuid
-from config.device_identifier_config import DEVICE_IDENTIFIER_KEYS
+from config.3device_identifier_config import DEVICE_IDENTIFIER_KEYS
 import paho.mqtt.client as mqtt
-
 from registry.module_registry import ModuleRegistry
 
 # Broker connection — mirrors "tcp://localhost:1883" in Java
@@ -23,10 +22,6 @@ SUBSCRIBE_TOPIC = "sites/#"
 
 
 class MqttListener:
-    """
-    Wraps a paho MQTT client, subscribes to SUBSCRIBE_TOPIC, and feeds
-    incoming messages into the shared ModuleRegistry.
-    """
 
     def __init__(self, registry: ModuleRegistry) -> None:
         self._registry = registry

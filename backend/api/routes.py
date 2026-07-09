@@ -35,13 +35,7 @@ def set_registry(registry: ModuleRegistry) -> None:
 
 @router.get("/sites", summary="List all sites with active modules")
 def get_sites() -> JSONResponse:
-    """
-    Returns a list of all site IDs that currently have at least one
-    active module in the registry.  The list is 100 % derived from
-    live MQTT heartbeats 
-    New MQTT topics (e.g. "sites/4") will appear here automatically
-    the moment the first heartbeat arrives.
-    """
+
     all_modules = _registry.get_active_modules()
 
     # Build per-site metadata from the live registry
@@ -68,11 +62,6 @@ def get_sites() -> JSONResponse:
 
 @router.get("/modules", summary="List active modules for a site")
 def get_modules(site: int = Query(..., description="Site ID to filter modules by")) -> JSONResponse:
-    """
-    Returns only the ACTIVE modules for the requested siteId.
-    Each entry contains the moduleId and lastSeen timestamp from the
-    live registry — extra details come from /module/{moduleId}.
-    """
     modules = _registry.get_modules_by_site(site)
 
     if not modules:
@@ -97,17 +86,6 @@ def get_modules(site: int = Query(..., description="Site ID to filter modules by
 
 @router.get("/module/{module_id}", summary="Get full details for a module")
 def get_module(module_id: str) -> JSONResponse:
-    """
-    Returns complete module details by merging:
-      1. Live registry data  (lastSeen, siteId, telemetry)  — always queried first
-      2. Static master data  (serial number, firmware, …)   — optional enrichment
-
-    If the module is not in MODULE_MASTER (i.e. dynamically discovered via MQTT),
-    we still return the live telemetry data instead of a 404.  This enables
-    fully dynamic modules to be viewed without any code changes.
-
-    Raises 404 only if the module has never sent a heartbeat at all.
-    """
     # Live data is the authoritative source — must exist
     live = _registry.get_module(module_id)
     if live is None:
@@ -118,7 +96,6 @@ def get_module(module_id: str) -> JSONResponse:
 
     live_data = live.to_dict()
 
-    # Enrich with static master data if available (optional)
     master = get_module_details(module_id)
     if master:
         merged = {**master, **live_data}  # Live data wins for overlapping keys
@@ -139,12 +116,6 @@ def get_module(module_id: str) -> JSONResponse:
 
 @router.delete("/debug/module/{module_id}", summary="[Debug] Evict a module from the registry")
 def debug_evict_module(module_id: str) -> JSONResponse:
-    """
-    Forcefully removes a module from the in-memory registry.
-    Useful for testing heartbeat stop behaviour without waiting for TTL.
-
-    The internal publisher will re-add the module on its next heartbeat cycle.
-    """
     removed = _registry.remove_module(module_id)
     if not removed:
         raise HTTPException(

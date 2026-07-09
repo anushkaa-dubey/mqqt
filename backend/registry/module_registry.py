@@ -20,11 +20,8 @@ from models.module import Module
 class ModuleRegistry:
 
     def __init__(self) -> None:
-        # { moduleId -> Module } — mirrors ConcurrentHashMap<String, Module>
         self._active_modules: Dict[str, Module] = {}
         self._lock = threading.RLock()
-
-        # Cleanup thread state
         self._stop_cleanup = threading.Event()
         self._cleanup_thread: Optional[threading.Thread] = None
 
@@ -101,7 +98,7 @@ class ModuleRegistry:
     # Timeout-based auto-eviction
     # ------------------------------------------------------------------
 
-    def start_cleanup(self, timeout_sec: float = 45.0, check_interval_sec: float = 10.0) -> None:
+    def start_cleanup(self, timeout_sec: float = 240.0, check_interval_sec: float = 10.0) -> None:
         if self._cleanup_thread and self._cleanup_thread.is_alive():
             print("[Registry] Cleanup thread is already running — skipping start.")
             return
