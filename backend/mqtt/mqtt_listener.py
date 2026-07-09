@@ -9,7 +9,7 @@ updates the ModuleRegistry — exactly mirroring the Java callback lambda.
 
 import json
 import uuid
-
+from config.device_identifier_config import DEVICE_IDENTIFIER_KEYS
 import paho.mqtt.client as mqtt
 
 from registry.module_registry import ModuleRegistry
@@ -64,22 +64,29 @@ class MqttListener:
         print(f"[Listener] Payload : {raw}")
 
         try:
-            # JSON -> dict (equivalent to mapper.readValue(json, Payload.class))
             payload = json.loads(raw)
-            module_id: str = payload["moduleId"]
 
-            # Extract siteId from topic ("sites/1" -> 1)
-            # Mirrors: int siteId = Integer.parseInt(topic.split("/")[1]);
+            module_id = next(
+                (
+                    str(payload[key])
+                    for key in DEVICE_IDENTIFIER_KEYS
+                    if payload.get(key)
+                ),
+                None,
+            )
+
+            if module_id is None:
+                print("[Listener] No device identifier found in payload")
+                return
+
             site_id: int = int(topic.split("/")[1])
 
-            # ── Extract new optional telemetry fields ──────────────────────
-            temperature:      float | None = payload.get("temperature")
-            humidity:         float | None = payload.get("humidity")
-            battery:          float | None = payload.get("battery")
-            signal_strength:  int   | None = payload.get("signalStrength")
-            device_timestamp: str   | None = payload.get("timestamp")
+            temperature = payload.get("temperature")
+            humidity = payload.get("humidity")
+            battery = payload.get("battery")
+            signal_strength = payload.get("signalStrength")
+            device_timestamp = payload.get("timestamp")
 
-            # Update registry
             self._registry.update_module(
                 module_id,
                 site_id,
@@ -90,12 +97,10 @@ class MqttListener:
                 device_timestamp=device_timestamp,
             )
 
-            # Print current registry state
             self._registry.print_modules()
 
         except (KeyError, ValueError, json.JSONDecodeError) as exc:
             print(f"[Listener] ERROR parsing message: {exc}")
-
     # ------------------------------------------------------------------
     # Lifecycle
     # ------------------------------------------------------------------
