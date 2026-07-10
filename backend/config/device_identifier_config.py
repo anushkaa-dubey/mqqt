@@ -1,7 +1,7 @@
 DEVICE_IDENTIFIER_KEYS = [
     "moduleId",
     "deviceId",
-    "assetId",
+    # "assetId",
     "sensorId",
     "sensor_id",
     "device_id",
