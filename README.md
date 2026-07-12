@@ -1,5 +1,7 @@
 # MQTT Module Discovery System — Python + React
 
+IOT based POC
+
 > **Java → Python port** of the MQTT-based module discovery system.  
 > FastAPI backend · paho-mqtt · Mosquitto broker · React + Vite frontend.
 
